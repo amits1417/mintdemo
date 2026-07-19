@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Room Price Calculator — Visual Demo</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --panel:#ffffff; --panel2:#f8fafc; --border:#e2e8f0;
+    --accent:#2563eb; --accent2:#0ea5e9; --text:#0f172a; --muted:#64748b;
+    --green:#16a34a; --red:#dc2626; --orange:#ea580c; --purple:#7c3aed;
+    --weekend:#fef3c7; --fest:#fee2e2; --both:#fde68a; --sel:#2563eb;
+    --hover:#e2e8f0; --daybg:#f8fafc; --explain-bg:#eff6ff; --explain-border:#bfdbfe; --explain-text:#1e3a8a; --final-bg:#dcfce7;
+    --toggle-bg:#e2e8f0; --toggle-icon:#f59e0b;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#334155; --border:#475569;
+    --accent:#3b82f6; --accent2:#38bdf8; --text:#f1f5f9; --muted:#94a3b8;
+    --green:#22c55e; --red:#ef4444; --orange:#fb923c; --purple:#a78bfa;
+    --weekend:#422006; --fest:#450a0a; --both:#4e1d00; --sel:#3b82f6;
+    --hover:#475569; --daybg:#334155; --explain-bg:#1e3a5f; --explain-border:#3b82f6; --explain-text:#bfdbfe; --final-bg:#052e16;
+    --toggle-bg:#475569; --toggle-icon:#fbbf24;
+  }
+  *{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text);padding:18px}
+  /* === LOCK SCREEN === */
+  .lock-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f172a 100%);transition:opacity .5s,visibility .5s}
+  .lock-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  .lock-box{background:#fff;border-radius:20px;padding:40px 36px;width:400px;max-width:90vw;box-shadow:0 25px 60px rgba(0,0,0,.5);text-align:center}
+  .lock-box .lock-icon{font-size:48px;margin-bottom:8px}
+  .lock-box h2{margin:0;color:#0f172a;font-size:22px}
+  .lock-box .sub{color:#64748b;font-size:13px;margin:6px 0 20px}
+  .lock-box input{width:100%;padding:12px 14px;border-radius:10px;border:2px solid #e2e8f0;font-size:16px;text-align:center;margin-bottom:10px;transition:border-color .2s;outline:none;background:#f8fafc;color:#0f172a}
+  .lock-box input:focus{border-color:#2563eb}
+  .lock-box .code-input{font-size:28px;font-weight:900;letter-spacing:8px;text-align:center;padding:14px;width:100%;max-width:200px;margin:0 auto 10px}
+  .lock-box .lock-btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;transition:transform .15s,box-shadow .15s}
+  .lock-box .lock-btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(37,99,235,.3)}
+  .lock-box .lock-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  .lock-box .error{color:#dc2626;font-size:12px;min-height:18px;margin:4px 0}
+  .lock-box .success{color:#16a34a;font-size:12px;min-height:18px;margin:4px 0}
+  .lock-box .dev-note{font-size:11px;color:#94a3b8;margin-top:12px}
+  .admin-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center}
+  .admin-overlay.show{display:flex}
+  .admin-panel{background:#fff;border-radius:20px;padding:32px;width:380px;max-width:90vw;box-shadow:0 25px 60px rgba(0,0,0,.5);text-align:center}
+  .admin-panel h3{margin:0 0 6px;color:#0f172a;font-size:18px}
+  .admin-panel .sub{color:#64748b;font-size:12px;margin:0 0 16px}
+  .admin-panel input{width:100%;padding:12px 14px;border-radius:10px;border:2px solid #e2e8f0;font-size:15px;text-align:center;margin-bottom:10px;outline:none;background:#f8fafc;color:#0f172a}
+  .admin-panel input:focus{border-color:#2563eb}
+  .admin-panel .admin-btn{padding:10px 20px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin:4px}
+  .admin-panel .admin-btn.primary{background:#2563eb;color:#fff}
+  .admin-panel .admin-btn.danger{background:#dc2626;color:#fff}
+  .admin-panel .admin-btn.green{background:#16a34a;color:#fff}
+  .admin-panel .otp-display{font-size:32px;font-weight:900;letter-spacing:6px;color:#2563eb;padding:12px;background:#eff6ff;border-radius:12px;margin:12px 0}
+  .admin-panel .aerror{color:#dc2626;font-size:12px;min-height:18px}
+  h1{font-size:24px;margin:0 0 4px;color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:18px}
+  @media(max-width:1000px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{font-size:15px;margin:0 0 12px;color:var(--accent);display:flex;align-items:center;gap:8px}
+  .step{display:inline-flex;width:24px;height:24px;background:var(--accent);color:#fff;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+  input,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:14px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+  .months button{padding:6px 2px;font-size:11px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);cursor:pointer}
+  .months button.active{background:var(--accent);color:#fff;font-weight:700}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+  .cal.head div{font-size:11px;text-align:center;color:var(--muted);font-weight:700;padding-bottom:4px}
+  .day{padding:8px 4px;border-radius:8px;background:var(--daybg);text-align:center;cursor:pointer;border:2px solid transparent;position:relative;min-height:62px;display:flex;flex-direction:column;justify-content:space-between}
+  .day:hover{border-color:var(--accent2)}
+  .day.sel{border-color:var(--sel);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  .day .dnum{font-size:12px;font-weight:700}
+  .day .price{font-size:11px;font-weight:700;color:var(--green)}
+  .day .tag{font-size:8px;line-height:1}
+  .day.weekend{background:var(--weekend)}
+  .day.fest{background:var(--fest)}
+  .day.weekend.fest{background:var(--both)}
+  .day .star{position:absolute;top:2px;right:4px;color:var(--red);font-size:10px}
+  .breakdown{font-size:13px}
+  .brow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--border)}
+  .brow .v{font-weight:800}
+  .brow .lbl{display:flex;flex-direction:column}
+  .brow .lbl small{color:var(--muted);font-size:10px}
+  .pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--accent)}
+  .final{font-size:30px;font-weight:900;color:var(--green);text-align:center;padding:16px;background:var(--final-bg);border-radius:12px;margin-top:10px}
+  .note{font-size:11px;color:var(--muted);margin-top:6px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:var(--panel2);border:1px solid var(--border);margin:2px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .explain{background:var(--explain-bg);border:1px solid var(--explain-border);border-radius:10px;padding:10px;font-size:12px;color:var(--explain-text);margin-top:8px}
+  .festItem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+  .festItem input{padding:5px 7px}
+  .fName{flex:1}.fHike{width:60px}
+  .btn{padding:9px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700;width:100%;margin-top:10px}
+  .day.booking{outline:3px solid var(--purple);outline-offset:-3px;background:var(--panel)}
+  .day.booking .bmark{position:absolute;bottom:2px;left:4px;color:var(--purple);font-size:9px;font-weight:700}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .flow .chip{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:11px}
+  .flow .arrow{color:var(--muted);align-self:center}
+  .hl{background:#fef08a;color:#000;padding:0 2px}
+  .toggle-mode{position:fixed;top:18px;right:18px;z-index:100;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:30px;padding:6px 14px 6px 10px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:13px;color:var(--text)}
+  .toggle-mode:hover{background:var(--hover)}
+  .toggle-mode .icon{font-size:18px}
+  @media(max-width:600px){.toggle-mode{top:10px;right:10px;padding:5px 10px 5px 8px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-icon">🏨</div>
+    <h2>🔒 Access Restricted</h2>
+    <div class="sub">Contact the hotel to get your access code</div>
+    <input class="code-input" id="accessCode" type="text" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="••••">
+    <button class="lock-btn" id="lockUnlockBtn">🔓 Unlock</button>
+    <div class="error" id="lockError"></div>
+    <div class="success" id="lockSuccess"></div>
+    <div class="dev-note">Ask the hotel admin for the access code</div>
+  </div>
+</div>
+<!-- Admin panel (hidden — trigger by clicking title 5 times) -->
+<div class="admin-overlay" id="adminOverlay">
+  <div class="admin-panel">
+    <h3>🔑 Admin Panel</h3>
+    <div class="sub">Enter master password to manage access code</div>
+    <input type="password" id="adminPass" placeholder="Master password">
+    <button class="admin-btn primary" id="adminLoginBtn">Unlock Admin Panel</button>
+    <div class="aerror" id="adminError"></div>
+    <div id="adminContent" style="display:none">
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">
+      <div style="font-size:12px;color:#64748b">Current access code (tell this to visitor):</div>
+      <div class="otp-display" id="otpDisplay">0000</div>
+
+      <!-- Access Controls -->
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">
+      <div style="font-size:13px;font-weight:700;color:#0f172a">⏱ Expiry & One-Time Use</div>
+      <div style="font-size:11px;color:#64748b;margin:4px 0 8px">Visitor ke access ko limit karo</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <select id="expirySelect" style="flex:1;padding:8px;border-radius:8px;border:1px solid #e2e8f0;font-size:12px">
+          <option value="0">No expiry</option>
+          <option value="3600000">1 hour</option>
+          <option value="7200000">2 hours</option>
+          <option value="14400000">4 hours</option>
+          <option value="28800000">8 hours</option>
+          <option value="86400000">24 hours</option>
+          <option value="259200000">3 days</option>
+          <option value="604800000">7 days</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;color:#0f172a">
+          <input type="checkbox" id="oneTimeCheck"> One-time
+        </label>
+      </div>
+      <div id="expiryInfo" style="font-size:11px;color:#64748b;margin-bottom:6px"></div>
+
+      <!-- Remote Control -->
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">
+      <div style="font-size:13px;font-weight:700;color:#0f172a">🌐 Remote Control</div>
+      <div style="font-size:11px;color:#64748b;margin:4px 0 10px">Aap code change karo → visitor ke file par turant effect (requires hosting the file online)</div>
+      <div id="remoteStatus" style="font-size:11px;color:#64748b;margin-bottom:8px">⏳ Checking remote setup...</div>
+      <div id="remoteActions">
+        <button class="admin-btn primary" id="remoteSetupBtn">🔄 Setup Remote</button>
+      </div>
+      <div id="remoteManage" style="display:none">
+        <div style="display:flex;gap:8px;margin-bottom:6px">
+          <input type="text" id="remoteNewCode" placeholder="New code" style="flex:1;padding:10px;border-radius:10px;border:2px solid #e2e8f0;text-align:center;font-size:16px;font-weight:700;outline:none;background:#f8fafc">
+          <button class="admin-btn green" id="remoteUpdateBtn">Update</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="admin-btn danger" id="remoteRevokeBtn" style="flex:1">🔴 Revoke Access</button>
+          <button class="admin-btn" id="remoteDisableBtn" style="flex:1;background:#64748b;color:#fff">Disable Remote</button>
+        </div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:6px" id="remoteUrlDisplay"></div>
+      </div>
+
+      <!-- Local code override -->
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">
+      <div style="font-size:12px;color:#64748b">📝 Local code (override, this browser only):</div>
+      <div style="margin-top:6px;display:flex;gap:8px">
+        <input type="text" id="customCode" placeholder="Local code" style="flex:1;padding:10px;border-radius:10px;border:2px solid #e2e8f0;text-align:center;font-size:14px;outline:none;background:#f8fafc">
+        <button class="admin-btn primary" id="adminSetCodeBtn">Apply</button>
+      </div>
+      <button class="admin-btn danger" id="adminCloseBtn" style="margin-top:10px">Close</button>
+    </div>
+  </div>
+</div>
+<div class="toggle-mode" id="darkToggle" role="button" tabindex="0" title="Toggle Dark Mode">
+  <span class="icon" id="darkIcon">🌙</span>
+  <span id="darkLabel">Dark</span>
+</div>
+<h1>🏨 Dynamic Room Price Calculator</h1>
+<div class="sub">Visual demo for hoteliers — see how room price changes with every condition, day by day, just like flight tickets.</div>
+
+<div class="layout">
+  <!-- LEFT: CONTROLS -->
+  <div>
+    <div class="card">
+      <h2><span class="step">1</span> Country, Currency & Base Price</h2>
+      <div class="row">
+        <div><label>Country</label><select id="region"></select></div>
+        <div><label>Currency</label><select id="currency"></select></div>
+      </div>
+      <label>Base Room Price (whole year)</label>
+      <input type="number" id="basePrice" value="2000">
+      <button class="btn" id="loadFest">🔄 Fetch Festivals from Google Calendar</button>
+      <div class="note" id="festStatus">Google Calendar will auto-load holidays for the selected country.</div>
+      <div class="explain">💡 <b>Why country first?</b> Each country has its own festival/holiday calendar. Price automatically rises on those special days, fetched live from Google Calendar.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Monthly Price Variation</h2>
+      <label>Set hike % per month (negative = discount). Pick a month below:</label>
+      <div class="months" id="months"></div>
+      <div class="row" style="margin-top:10px">
+        <div><label id="lblMonthHike">Selected month hike %</label><input type="number" id="monthHike" value="10"></div>
+      </div>
+      <div class="explain">💡 Base price stays same all year. Each month adds its own % on top of base. e.g. August +10% → 2000 becomes 2200.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span> Weekend Hike (Fri & Sat)</h2>
+      <label>Extra % on top of monthly price for Friday & Saturday</label>
+      <input type="number" id="weekendHike" value="15">
+      <div class="explain">💡 Sun–Thu keep the monthly price. Fri–Sat get an extra hike. e.g. 2200 +15% = 2530 on weekends.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">4</span> Festival / Season Price</h2>
+      <label>Only <b id="selMonthName">August</b> festivals shown. Edit name or hike % manually:</label>
+      <div id="festList"></div>
+      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:10px">
+        <label>➕ Add custom festival / season day</label>
+        <div class="row">
+          <div><label>Day (1-31)</label><input type="number" id="custDay" min="1" max="31" value="1"></div>
+          <div><label>Month</label><input type="number" id="custMonth" min="1" max="12" value="8"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div><label>Name</label><input type="text" id="custName" placeholder="e.g. Custom Event"></div>
+          <div><label>Hike %</label><input type="number" id="custHike" value="20"></div>
+        </div>
+        <button class="btn" id="addFest" style="background:var(--green);margin-top:8px">Add to Festival List</button>
+      </div>
+      <div class="explain">💡 On a festival day, the applicable price (weekday or weekend) gets an extra hike. If festival falls on Fri/Sat, the weekend price is used as base.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">5</span> Advanced Booking Discount</h2>
+      <div class="row">
+        <div><label>Max days before (full discount)</label><input type="number" id="advMaxDays" value="30"></div>
+        <div><label>Discount % at max days</label><input type="number" id="advMaxDisc" value="10"></div>
+      </div>
+      <div class="explain">💡 Full discount only if booked <b>on or before</b> Max days. Book later than that → <b>0% discount</b> (cut-off, not sliding).</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">6</span> Occupancy Slab</h2>
+      <div class="row">
+        <div><label>Total rooms</label><input type="number" id="totRooms" value="20"></div>
+        <div><label>Slab size</label><input type="number" id="slabSize" value="5"></div>
+      </div>
+      <label>Rooms currently booked</label>
+      <input type="number" id="bookedRooms" value="15">
+      <div class="row" style="margin-top:10px">
+        <div><label>Low-occupancy discount %</label><input type="number" id="occLowDisc" value="2"></div>
+        <div><label>Last-slab extra hike %</label><input type="number" id="occHighHike" value="5"></div>
+      </div>
+      <div class="explain">💡 High demand (last slab booked) → price goes UP. Low occupancy → small discount. Demand drives price like flights.</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: CALENDAR + BREAKDOWN -->
+  <div>
+    <div class="card">
+      <h2>📅 Monthly Calendar — Daily Price (like flight tickets)</h2>
+      <div class="row">
+        <div><label>Year</label><input type="number" id="year" value="2026"></div>
+        <div><label>Month</label><input type="number" id="monthNum" value="8" min="1" max="12"></div>
+      </div>
+      <div class="cal head" id="calHead"></div>
+      <div class="cal" id="calDays"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--weekend)"></i> Weekend (Fri/Sat)</span>
+        <span><i class="sw" style="background:var(--fest)"></i> Festival</span>
+        <span><i class="sw" style="background:var(--both)"></i> Weekend + Festival</span>
+        <span><i class="sw" style="background:#fff;border:2px solid var(--sel)"></i> Selected</span>
+        <span><i class="sw" style="background:#fff;outline:3px solid var(--purple)"></i> Booking date</span>
+      </div>
+      <div class="note">Every day shows its calculated price. Click any day to see the full breakdown on the right.</div>
+
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>Booking made on (date)</label>
+          <input type="date" id="bookingDate" value="2026-07-16">
+          <div class="note" id="daysBeforeLabel">Days before check-in: <b>—</b></div>
+        </div>
+        <div>
+          <label>Or enter days before manually</label>
+          <input type="number" id="daysBefore" value="30">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Price Breakdown & Final Calculation</h2>
+      <div class="flow">
+        <span class="chip">Base</span><span class="arrow">→</span>
+        <span class="chip">Monthly</span><span class="arrow">→</span>
+        <span class="chip">Weekend</span><span class="arrow">→</span>
+        <span class="chip">Festival</span><span class="arrow">→</span>
+        <span class="chip">×2 paths</span><span class="arrow">→</span>
+        <span class="chip">Average = Final</span>
+      </div>
+      <div class="breakdown" id="breakdown" style="margin-top:10px"></div>
+      <div class="final" id="finalPrice">—</div>
+      <div class="note" id="logicNote"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CAL_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// All world countries + currencies
+const COUNTRIES=[
+  {c:'IN',n:'India',cur:'₹',curCode:'INR',cal:'en.indian#holiday@group.v.calendar.google.com'},
+  {c:'US',n:'United States',cur:'$',curCode:'USD',cal:'en.usa#holiday@group.v.calendar.google.com'},
+  {c:'AE',n:'UAE',cur:'د.إ',curCode:'AED',cal:'en.ae#holiday@group.v.calendar.google.com'},
+  {c:'GB',n:'United Kingdom',cur:'£',curCode:'GBP',cal:'en.gb#holiday@group.v.calendar.google.com'},
+  {c:'CA',n:'Canada',cur:'C$',curCode:'CAD',cal:'en.ca#holiday@group.v.calendar.google.com'},
+  {c:'AU',n:'Australia',cur:'A$',curCode:'AUD',cal:'en.audio#holiday@group.v.calendar.google.com'},
+  {c:'SG',n:'Singapore',cur:'S$',curCode:'SGD',cal:'en.sg#holiday@group.v.calendar.google.com'},
+  {c:'MY',n:'Malaysia',cur:'RM',curCode:'MYR',cal:'en.malaysia#holiday@group.v.calendar.google.com'},
+  {c:'ZA',n:'South Africa',cur:'R',curCode:'ZAR',cal:'en.za#holiday@group.v.calendar.google.com'},
+  {c:'DE',n:'Germany',cur:'€',curCode:'EUR',cal:'de#holiday@group.v.calendar.google.com'},
+  {c:'FR',n:'France',cur:'€',curCode:'EUR',cal:'fr#holiday@group.v.calendar.google.com'},
+  {c:'ES',n:'Spain',cur:'€',curCode:'EUR',cal:'es#holiday@group.v.calendar.google.com'},
+  {c:'IT',n:'Italy',cur:'€',curCode:'EUR',cal:'it#holiday@group.v.calendar.google.com'},
+  {c:'JP',n:'Japan',cur:'¥',curCode:'JPY',cal:'ja.japanese#holiday@group.v.calendar.google.com'},
+  {c:'CN',n:'China',cur:'¥',curCode:'CNY',cal:'zh.china#holiday@group.v.calendar.google.com'},
+  {c:'BR',n:'Brazil',cur:'R$',curCode:'BRL',cal:'pt.brazilian#holiday@group.v.calendar.google.com'},
+  {c:'MX',n:'Mexico',cur:'$',curCode:'MXN',cal:'es.mexican#holiday@group.v.calendar.google.com'},
+  {c:'RU',n:'Russia',cur:'₽',curCode:'RUB',cal:'ru#holiday@group.v.calendar.google.com'},
+  {c:'SA',n:'Saudi Arabia',cur:'﷼',curCode:'SAR',cal:'en.sa#holiday@group.v.calendar.google.com'},
+  {c:'TH',n:'Thailand',cur:'฿',curCode:'THB',cal:'th#holiday@group.v.calendar.google.com'},
+  {c:'ID',n:'Indonesia',cur:'Rp',curCode:'IDR',cal:'en.id#holiday@group.v.calendar.google.com'},
+  {c:'EG',n:'Egypt',cur:'E£',curCode:'EGP',cal:'en.eg#holiday@group.v.calendar.google.com'},
+  {c:'NG',n:'Nigeria',cur:'₦',curCode:'NGN',cal:'en.ng#holiday@group.v.calendar.google.com'},
+  {c:'KR',n:'South Korea',cur:'₩',curCode:'KRW',cal:'ko.south_korea#holiday@group.v.calendar.google.com'},
+  {c:'TR',n:'Turkey',cur:'₺',curCode:'TRY',cal:'tr#holiday@group.v.calendar.google.com'}
+];
+const CURRENCIES=[...new Set(COUNTRIES.map(c=>c.curCode))];
+
+const CAL_IDS={};COUNTRIES.forEach(c=>CAL_IDS[c.c]=c.cal);
+let REGION_FEST={};COUNTRIES.forEach(c=>REGION_FEST[c.c]=[]);
+const FEST_HIKE=20;
+const GOOGLE_API_KEY='AIzaSyD1REOqG-1v74eSFYfhUt4mTYlhbNn4DaE';
+
+let monthHikes=Array(12).fill(0);
+monthHikes[7]=10; // August default
+let selectedMonth=7;
+
+const $=id=>document.getElementById(id);
+const cur=()=>$('currency').value;
+const curSym=()=>COUNTRIES.find(c=>c.curCode===$('currency').value).cur;
+const fmt=n=>curSym()+' '+n.toFixed(0);
+
+// Populate country & currency
+function initSelects(){
+  const rs=$('region'),cs=$('currency');
+  COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c.c;o.textContent=c.n+' ('+c.curCode+')';rs.appendChild(o);});
+  CURRENCIES.forEach(cc=>{const o=document.createElement('option');o.value=cc;o.textContent=cc;cs.appendChild(o);});
+  rs.value='IN';cs.value='INR';
+}
+rs=>0; // noop
+
+async function loadFestivals(){
+  const key=GOOGLE_API_KEY, region=$('region').value, y=+$('year').value;
+  const calId=encodeURIComponent(CAL_IDS[region]);
+  const url=`https://www.googleapis.com/calendar/v3/calendars/${calId}/events?key=${key}&timeMin=${y}-01-01T00:00:00Z&timeMax=${y}-12-31T23:59:59Z&singleEvents=true&orderBy=startTime`;
+  try{
+    const res=await fetch(url);
+    if(!res.ok)throw new Error('API '+res.status);
+    const data=await res.json();
+    const custom=REGION_FEST[region].filter(f=>f.custom);
+    REGION_FEST[region]=data.items.map(ev=>{
+      const dt=ev.start.date||ev.start.dateTime;
+      const [yy,mm,dd]=dt.split('-').map(Number);
+      return {d:dd,m:mm,name:ev.summary,hike:FEST_HIKE};
+    }).concat(custom);
+    $('festStatus').textContent='✅ '+REGION_FEST[region].length+' holidays loaded for '+(COUNTRIES.find(c=>c.c===region).n);
+  }catch(e){
+    $('festStatus').textContent='⚠️ Google API error: '+e.message;
+  }
+  buildFest();buildCal();calc();
+}
+
+function buildMonths(){
+  const c=$('months');c.innerHTML='';
+  MONTHS.forEach((m,i)=>{
+    const b=document.createElement('button');
+    b.textContent=m+(monthHikes[i]?(' ('+monthHikes[i]+'%)'):'');
+    if(i===selectedMonth)b.classList.add('active');
+    b.onclick=()=>{selectedMonth=i;$('monthNum').value=i+1;$('monthHike').value=monthHikes[i];$('selMonthName').textContent=MONTHS[i];buildMonths();buildCal();buildFest();calc();};
+    c.appendChild(b);
+  });
+}
+
+function buildFest(){
+  const c=$('festList');c.innerHTML='';
+  const mSel=+$('monthNum').value;
+  const region=$('region').value;
+  const list=REGION_FEST[region].filter(f=>f.m===mSel);
+  if(list.length===0){c.innerHTML='<div class="note">No festivals this month. Fetch from Google or add manually.</div>';return;}
+  list.forEach(f=>{
+    const gi=REGION_FEST[region].findIndex(x=>x===f);
+    const d=document.createElement('div');d.className='festItem';
+    const tag=f.custom?'<span class="pill" style="background:var(--green);color:#fff">custom</span>':'';
+    d.innerHTML=`<span class="pill">${MONTHS[f.m-1]} ${f.d}</span>${tag}
+      <input type="text" value="${f.name}" data-gi="${gi}" class="fName">
+      <input type="number" value="${f.hike}" data-gi="${gi}" class="fHike">%
+      <button data-gi="${gi}" class="delFest" style="padding:4px 8px;border:none;background:var(--red);color:#fff;border-radius:6px;cursor:pointer">✕</button>`;
+    c.appendChild(d);
+  });
+  c.querySelectorAll('.delFest').forEach(el=>el.addEventListener('click',e=>{
+    REGION_FEST[region].splice(+e.target.dataset.gi,1);buildFest();buildCal();calc();
+  }));
+  c.querySelectorAll('.fHike').forEach(el=>el.addEventListener('input',e=>{
+    REGION_FEST[region][+e.target.dataset.gi].hike=+e.target.value;buildCal();calc();
+  }));
+  c.querySelectorAll('.fName').forEach(el=>el.addEventListener('input',e=>{
+    REGION_FEST[region][+e.target.dataset.gi].name=e.target.value;buildCal();calc();
+  }));
+}
+
+// Core price calc for a given day (without booking/occupancy variation as inputs)
+function computeDayPrice(y,m,d,daysBefore,booked,tot,slab){
+  const base=+$('basePrice').value;
+  const dt=new Date(y,m,d);const dow=dt.getDay();
+  const isWeekend=(dow===5||dow===6);
+  const region=$('region').value;
+  const fest=REGION_FEST[region].find(f=>f.d===d&&f.m===m+1);
+  const mh=monthHikes[m];
+  const afterMonth=base+base*mh/100;
+  let afterWeekend=afterMonth;
+  if(isWeekend){const wh=+$('weekendHike').value;afterWeekend=afterMonth+afterMonth*wh/100;}
+  let afterFest=afterWeekend;
+  if(fest){afterFest=afterWeekend+afterWeekend*fest.hike/100;}
+  const priceBefore=afterFest;
+  // booking discount — cut-off: only if booked >= maxDays before
+  const maxDays=+$('advMaxDays').value,maxDisc=+$('advMaxDisc').value;
+  let effDisc=0;if(daysBefore>=maxDays)effDisc=maxDisc;
+  const afterAdv=priceBefore-priceBefore*effDisc/100;
+  // occupancy — progressive hike as more slabs fill
+  const slabs=Math.ceil(tot/slab);const filledSlabs=Math.floor(booked/slab);
+  let occAdj=0;
+  if(filledSlabs>=slabs-1&&booked>0){occAdj=+$('occHighHike').value;}
+  else if(filledSlabs<=1&&booked>0){occAdj=- (+$('occLowDisc').value);}
+  else if(filledSlabs>1){
+    const maxH=+$('occHighHike').value;
+    occAdj=(filledSlabs/slabs)*maxH;
+  }
+  const afterOcc=priceBefore+priceBefore*occAdj/100;
+  const final=(afterAdv+afterOcc)/2;
+  return {final,isWeekend,fest,afterMonth,afterWeekend,afterFest,afterAdv,afterOcc,effDisc,occAdj};
+}
+
+function buildCal(){
+  const y=+$('year').value,m=+$('monthNum').value-1;
+  const head=$('calHead');head.innerHTML='';
+  CAL_NAMES.forEach(d=>{const x=document.createElement('div');x.textContent=d;head.appendChild(x);});
+  const days=$('calDays');days.innerHTML='';
+  const first=new Date(y,m,1).getDay();
+  const total=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++){const e=document.createElement('div');days.appendChild(e);}
+  const daysBefore=+$('daysBefore').value;
+  const booked=+$('bookedRooms').value,tot=+$('totRooms').value,slab=+$('slabSize').value;
+  // booking date for highlight (only if same month/year as calendar)
+  let bookDay=null;
+  const bdVal=$('bookingDate').value;
+  if(bdVal){const bd=new Date(bdVal+'T00:00:00');if(bd.getFullYear()===y&&bd.getMonth()===m)bookDay=bd.getDate();}
+  for(let d=1;d<=total;d++){
+    const r=computeDayPrice(y,m,d,daysBefore,booked,tot,slab);
+    const el=document.createElement('div');el.className='day';
+    if(r.isWeekend)el.classList.add('weekend');
+    if(r.fest)el.classList.add('fest');
+    if(d===bookDay)el.classList.add('booking');
+    let star=r.fest?'<span class="star">★</span>':'';
+    let bmark=(d===bookDay)?'<span class="bmark">🟣 BOOK</span>':'';
+    let tag=r.fest?('<span class="tag" style="color:var(--red)">'+r.fest.name.slice(0,10)+'</span>'):(r.isWeekend?'<span class="tag" style="color:var(--orange)">Weekend</span>':'<span class="tag">&nbsp;</span>');
+    el.innerHTML=`<span class="dnum">${d}</span>${star}${bmark}${tag}<span class="price">${fmt(r.final)}</span>`;
+    el.onclick=()=>{document.querySelectorAll('.day').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');calc();};
+    days.appendChild(el);
+  }
+  // auto-select 15th if exists
+  if(!document.querySelector('.day.sel')){const ds=[...document.querySelectorAll('.day')];if(ds[14])ds[14].click();}
+}
+
+function getSelectedDay(){
+  const sel=document.querySelector('.day.sel');
+  if(!sel)return null;
+  return +sel.querySelector('.dnum').textContent;
+}
+
+// Sync FROM booking date -> daysBefore
+function syncDateToDays(){
+  const bd=$('bookingDate').value;
+  const y=+$('year').value,m=+$('monthNum').value-1,d=getSelectedDay();
+  if(!bd||d==null){$('daysBeforeLabel').innerHTML='Days before check-in: <b>—</b>';return;}
+  const checkIn=new Date(y,m,d);
+  const book=new Date(bd+'T00:00:00');
+  const diff=Math.round((checkIn-book)/86400000);
+  $('daysBefore').value=Math.max(0,diff);
+  $('daysBeforeLabel').innerHTML='Days before check-in: <b>'+(diff>=0?diff:0)+'</b> '+(diff<0?'(past date!)':'');
+}
+// Sync FROM daysBefore -> booking date (count back from check-in)
+function syncDaysToDate(){
+  const daysBefore=+$('daysBefore').value;
+  const y=+$('year').value,m=+$('monthNum').value-1,d=getSelectedDay();
+  if(d==null){return;}
+  const checkIn=new Date(y,m,d);
+  const book=new Date(checkIn);book.setDate(book.getDate()-daysBefore);
+  const yy=book.getFullYear(),mm=String(book.getMonth()+1).padStart(2,'0'),dd=String(book.getDate()).padStart(2,'0');
+  $('bookingDate').value=yy+'-'+mm+'-'+dd;
+  $('daysBeforeLabel').innerHTML='Days before check-in: <b>'+daysBefore+'</b>';
+}
+
+function calc(){
+  const y=+$('year').value,m=+$('monthNum').value-1,d=getSelectedDay();
+  if(d==null){$('breakdown').innerHTML='<div class="note">Select a date from calendar.</div>';return;}
+  const daysBefore=+$('daysBefore').value,booked=+$('bookedRooms').value,tot=+$('totRooms').value,slab=+$('slabSize').value;
+  const r=computeDayPrice(y,m,d,daysBefore,booked,tot,slab);
+  const rows=[];
+  rows.push(['Base Price (whole year)','',+$('basePrice').value,'neu']);
+  rows.push([`Month (${MONTHS[m]}) hike ${monthHikes[m]}%`,`Base +${monthHikes[m]}%`,r.afterMonth,'pos']);
+  if(r.isWeekend)rows.push([`Weekend (Fri/Sat) hike ${+$('weekendHike').value}%`,`Month +${+$('weekendHike').value}%`,r.afterWeekend,'pos']);
+  else rows.push(['Weekday (Sun–Thu)','No weekend hike',r.afterWeekend,'neu']);
+  if(r.fest)rows.push([`Festival: ${r.fest.name} +${r.fest.hike}%`,`Prev +${r.fest.hike}%`,r.afterFest,'pos']);
+  rows.push([`Advanced booking (${daysBefore}d before) discount ${r.effDisc.toFixed(1)}%`,`Price −${r.effDisc.toFixed(1)}%`,r.afterAdv,'neg']);
+  const occTxt=r.occAdj>=0?`+${r.occAdj.toFixed(1)}% hike`:`${r.occAdj}% discount`;
+  const slabs=Math.ceil(tot/slab),filled=Math.floor(booked/slab);
+  rows.push([`Occupancy (${booked}/${tot}, ${filled}/${slabs} slabs): ${occTxt}`,`Price ${occTxt}`,r.afterOcc,r.occAdj>=0?'pos':'neg']);
+
+  let html='';
+  rows.forEach(rw=>{
+    html+=`<div class="brow"><span class="lbl">${rw[0]}<small>${rw[1]}</small></span><span class="v ${rw[3]}">${fmt(rw[2])}</span></div>`;
+  });
+  html+=`<div class="brow" style="border:none;margin-top:8px;background:var(--explain-bg);padding:10px;border-radius:8px"><span class="lbl"><b>Final = Average</b><small>(Booking-discounted ${fmt(r.afterAdv)}) + (Occupancy-adjusted ${fmt(r.afterOcc)}) ÷ 2</small></span><span class="v neu">${fmt(r.final)}</span></div>`;
+  $('breakdown').innerHTML=html;
+  $('finalPrice').textContent=fmt(r.final);
+  $('logicNote').textContent=`Selected: ${MONTHS[m]} ${d}, ${y} | Weekend: ${r.isWeekend?'Yes':'No'} | Festival: ${r.fest?r.fest.name:'No'} | Booking ${daysBefore}d before → ${r.effDisc.toFixed(1)}% off | Occupancy ${booked}/${tot}`;
+}
+
+// Events
+['basePrice','monthHike','weekendHike','year','monthNum','advMaxDays','advMaxDisc','totRooms','slabSize','bookedRooms','occLowDisc','occHighHike']
+ .forEach(id=>$(id).addEventListener('input',()=>{
+    if(id==='monthNum'){selectedMonth=+$('monthNum').value-1;$('monthHike').value=monthHikes[selectedMonth];$('selMonthName').textContent=MONTHS[selectedMonth];buildMonths();buildCal();buildFest();}
+    if(id==='monthHike'){monthHikes[selectedMonth]=+$('monthHike').value;buildMonths();}
+    syncDateToDays();
+    calc();buildCal();
+  }));
+// booking date change -> recompute days + highlight
+$('bookingDate').addEventListener('change',()=>{syncDateToDays();calc();buildCal();});
+// manual days before change -> recompute booking date
+$('daysBefore').addEventListener('input',()=>{syncDaysToDate();calc();buildCal();});
+$('monthHike').addEventListener('input',()=>{monthHikes[selectedMonth]=+$('monthHike').value;buildMonths();});
+// add custom festival
+$('addFest').addEventListener('click',()=>{
+  const region=$('region').value;
+  const d=+$('custDay').value,m=+$('custMonth').value;
+  const name=$('custName').value||'Custom Event';
+  const hike=+$('custHike').value;
+  if(d<1||d>31||m<1||m>12){alert('Enter valid day (1-31) and month (1-12)');return;}
+  REGION_FEST[region].push({d,m,name,hike,custom:true});
+  $('custName').value='';
+  buildFest();buildCal();calc();
+});
+$('loadFest').addEventListener('click',loadFestivals);
+$('region').addEventListener('change',()=>{
+  const cc=COUNTRIES.find(c=>c.c===$('region').value).curCode;
+  if([...$('currency').options].some(o=>o.value===cc))$('currency').value=cc;
+  loadFestivals();
+});
+$('currency').addEventListener('change',()=>{calc();buildCal();});
+
+// === ACCESS CODE LOCK with Remote Control + Expiry ===
+// 🔑 Default access code (change karo visitor ke hisaab se)
+const ACCESS_CODE='8293';
+// 🔐 Admin panel master password
+const MASTER_PASSWORD='admin@123';
+
+let accessCode=ACCESS_CODE;
+let remoteUrl=localStorage.getItem('remote_code_url')||'';
+let remoteBlobId=localStorage.getItem('remote_blob_id')||'';
+
+// Expiry & one-time settings
+let expiryDuration=0;
+let expiryStart=0;
+let oneTimeMode=false;
+
+function showLockError(msg){$('lockError').textContent=msg;$('lockSuccess').textContent='';}
+function showLockSuccess(msg){$('lockSuccess').textContent=msg;$('lockError').textContent='';}
+
+// Fetch latest code from remote
+async function fetchRemoteCode(){
+  if(!remoteUrl){return null;}
+  try{
+    const res=await fetch(remoteUrl,{cache:'no-cache',signal:AbortSignal.timeout(8000)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    return data.code||null;
+  }catch(e){console.warn('Remote fetch failed:',e.message);return null;}
+}
+// Update remote code
+async function updateRemoteCode(newCode){
+  if(!remoteUrl)return false;
+  try{
+    const res=await fetch(remoteUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:newCode}),signal:AbortSignal.timeout(8000)});
+    return res.ok;
+  }catch(e){return false;}
+}
+// Setup remote — try multiple services
+async function setupRemote(){
+  $('remoteStatus').textContent='⏳ Setting up remote control...';
+  $('remoteSetupBtn').disabled=true;
+  // Try jsonblob.com first
+  const services=[
+    {url:'https://jsonblob.com/api/jsonBlob',method:'POST'},
+  ];
+  let ok=false;
+  for(const svc of services){
+    try{
+      const res=await fetch(svc.url,{method:svc.method,headers:{'Content-Type':'application/json'},body:JSON.stringify({code:accessCode}),signal:AbortSignal.timeout(10000)});
+      if(!res.ok)continue;
+      const loc=res.headers.get('Location')||'';
+      if(loc){remoteUrl=loc;ok=true;break;}
+    }catch(e){continue;}
+  }
+  if(ok){
+    localStorage.setItem('remote_code_url',remoteUrl);
+    $('remoteStatus').textContent='✅ Remote control active!';
+    $('remoteSetupBtn').style.display='none';
+    $('remoteManage').style.display='block';
+    $('remoteUrlDisplay').textContent='URL: '+remoteUrl;
+    checkRemoteStatus();
+    showLockSuccess('✅ Remote control enabled!');
+    setTimeout(()=>showLockSuccess(''),3000);
+  }else{
+    $('remoteStatus').innerHTML='❌ Remote setup failed (CORS issue from file://).<br><b>Solution:</b> Host this file on <a href="https://app.netlify.com/drop" target="_blank">Netlify (free)</a> or GitHub Pages, then share the link.';
+    $('remoteSetupBtn').disabled=false;
+  }
+}
+// Check remote status on admin login
+async function checkRemoteStatus(){
+  if(!remoteUrl){$('remoteStatus').innerHTML='❌ Remote not configured.<br>Click "Setup Remote" or host file on <a href="https://app.netlify.com/drop" target="_blank">Netlify</a> for full remote control.';return;}
+  $('remoteStatus').textContent='⏳ Fetching remote code...';
+  const remote=await fetchRemoteCode();
+  if(remote){
+    $('remoteStatus').textContent='✅ Remote active — current code: '+remote;
+    $('remoteSetupBtn').style.display='none';
+    $('remoteManage').style.display='block';
+    $('remoteUrlDisplay').textContent='URL: '+remoteUrl;
+    accessCode=remote;
+    $('otpDisplay').textContent=accessCode;
+    $('remoteNewCode').value='';
+  }else{
+    $('remoteStatus').innerHTML='⚠️ Cannot reach remote (CORS from file://).<br>Host on <a href="https://app.netlify.com/drop" target="_blank">Netlify</a> to use remote control, or use local code below.';
+    $('remoteSetupBtn').style.display='block';
+    $('remoteManage').style.display='none';
+  }
+}
+// Revoke: set code to blocked value
+async function revokeAccess(){
+  if(!remoteUrl)return;
+  if(await updateRemoteCode('REVOKED_'+Date.now())){
+    accessCode='REVOKED';
+    $('otpDisplay').textContent='❌ ACCESS REVOKED';
+    $('remoteStatus').textContent='🔴 Access revoked! Nobody can enter now.';
+    showLockSuccess('🔴 Access revoked!');
+    setTimeout(()=>showLockSuccess(''),3000);
+  }
+}
+// Disable remote
+function disableRemote(){
+  remoteUrl='';remoteBlobId='';
+  localStorage.removeItem('remote_code_url');
+  localStorage.removeItem('remote_blob_id');
+  accessCode=localStorage.getItem('local_code')||ACCESS_CODE;
+  $('otpDisplay').textContent=accessCode;
+  $('remoteStatus').textContent='❌ Remote disabled — using local code';
+  $('remoteSetupBtn').style.display='block';
+  $('remoteManage').style.display='none';
+}
+
+// Lock screen logic
+$('accessCode').addEventListener('input',function(){
+  this.value=this.value.replace(/\D/g,'');
+  showLockError('');showLockSuccess('');
+});
+$('accessCode').addEventListener('keydown',function(e){
+  if(e.key==='Enter')$('lockUnlockBtn').click();
+});
+$('lockUnlockBtn').addEventListener('click',async function(){
+  const code=$('accessCode').value.trim();
+  if(!code){showLockError('Enter the access code');return;}
+  // Check one-time use
+  if(oneTimeMode&&localStorage.getItem('hotel_used')){
+    showLockError('❌ This code has already been used. Contact the hotel for a new code.');
+    return;
+  }
+  // Check expiry
+  if(expiryDuration>0&&expiryStart>0){
+    const elapsed=Date.now()-expiryStart;
+    if(elapsed>expiryDuration){
+      showLockError('❌ Access code has expired. Contact the hotel.');
+      return;
+    }
+  }
+  // Try remote first
+  let validCode=accessCode;
+  if(remoteUrl){
+    const remote=await fetchRemoteCode();
+    if(remote)validCode=remote;
+  }
+  if(code===validCode){
+    showLockSuccess('✅ Access granted!');
+    sessionStorage.setItem('lock_verified','true');
+    if(oneTimeMode)localStorage.setItem('hotel_used','1');
+    setTimeout(()=>{$('lockScreen').classList.add('hidden')},400);
+    accessCode=validCode;
+  }else{
+    showLockError('❌ Wrong code. Contact the hotel for the current code.');
+    $('accessCode').value='';
+    $('accessCode').focus();
+  }
+});
+
+// Admin panel: click lock icon 5 times
+let titleClickCount=0;
+document.querySelector('.lock-icon').addEventListener('click',function(){
+  titleClickCount++;
+  if(titleClickCount>=5){
+    titleClickCount=0;
+    $('adminOverlay').classList.add('show');
+    $('adminPass').value='';
+    $('adminError').textContent='';
+    $('adminContent').style.display='none';
+    setTimeout(()=>$('adminPass').focus(),100);
+  }
+});
+$('adminLoginBtn').addEventListener('click',function(){
+  if($('adminPass').value===MASTER_PASSWORD){
+    $('adminError').textContent='';
+    $('adminContent').style.display='block';
+    $('otpDisplay').textContent=accessCode;
+    $('customCode').value='';$('remoteNewCode').value='';
+    $('adminPass').value='';
+    // Restore saved expiry & one-time
+    expiryDuration=+localStorage.getItem('hotel_expiry')||0;
+    expiryStart=+localStorage.getItem('hotel_expiry_start')||0;
+    oneTimeMode=localStorage.getItem('hotel_onetime')==='1';
+    $('expirySelect').value=expiryDuration;
+    $('oneTimeCheck').checked=oneTimeMode;
+    updateExpiryInfo();
+    checkRemoteStatus();
+  }else{
+    $('adminError').textContent='❌ Wrong master password';
+  }
+});
+// Expiry & one-time controls
+function updateExpiryInfo(){
+  if(expiryDuration>0&&expiryStart>0){
+    const remaining=expiryDuration-(Date.now()-expiryStart);
+    if(remaining>0){
+      const hrs=Math.floor(remaining/3600000);
+      const mins=Math.floor((remaining%3600000)/60000);
+      $('expiryInfo').textContent='⏱ Expires in: '+hrs+'h '+mins+'m (set '+new Date(expiryStart).toLocaleTimeString()+')';
+    }else{
+      $('expiryInfo').textContent='❌ Code has expired! Set a new expiry or disable it.';
+    }
+  }else{
+    $('expiryInfo').textContent='✓ No expiry — code works indefinitely';
+  }
+  if(oneTimeMode)$('expiryInfo').textContent+=' | One-time: ON';
+}
+$('expirySelect').addEventListener('change',function(){
+  const val=+this.value;
+  if(val>0){
+    expiryDuration=val;
+    expiryStart=Date.now();
+    localStorage.setItem('hotel_expiry',expiryDuration);
+    localStorage.setItem('hotel_expiry_start',expiryStart);
+  }else{
+    expiryDuration=0;expiryStart=0;
+    localStorage.removeItem('hotel_expiry');
+    localStorage.removeItem('hotel_expiry_start');
+  }
+  updateExpiryInfo();
+  showLockSuccess('✅ Expiry '+(val>0?'set':'disabled'));
+  setTimeout(()=>showLockSuccess(''),2000);
+});
+$('oneTimeCheck').addEventListener('change',function(){
+  oneTimeMode=this.checked;
+  localStorage.setItem('hotel_onetime',oneTimeMode?'1':'0');
+  localStorage.removeItem('hotel_used');
+  updateExpiryInfo();
+  showLockSuccess('✅ One-time '+(oneTimeMode?'enabled':'disabled'));
+  setTimeout(()=>showLockSuccess(''),2000);
+});
+// Local code override
+$('adminSetCodeBtn').addEventListener('click',function(){
+  const newCode=$('customCode').value.trim();
+  if(!newCode||newCode.length<3){$('adminError').textContent='❌ Code must be at least 3 characters';return;}
+  accessCode=newCode;
+  localStorage.setItem('local_code',accessCode);
+  $('otpDisplay').textContent=accessCode;
+  $('adminError').textContent='';
+  $('customCode').value='';
+  showLockSuccess('✅ Local code changed to: '+accessCode);
+  setTimeout(()=>showLockSuccess(''),3000);
+});
+$('adminCloseBtn').addEventListener('click',function(){
+  $('adminOverlay').classList.remove('show');
+  $('adminContent').style.display='none';
+});
+$('adminPass').addEventListener('keydown',function(e){
+  if(e.key==='Enter')$('adminLoginBtn').click();
+});
+$('customCode').addEventListener('keydown',function(e){
+  if(e.key==='Enter')$('adminSetCodeBtn').click();
+});
+$('remoteNewCode').addEventListener('keydown',function(e){
+  if(e.key==='Enter')$('remoteUpdateBtn').click();
+});
+// Remote buttons
+$('remoteSetupBtn').addEventListener('click',setupRemote);
+$('remoteUpdateBtn').addEventListener('click',async function(){
+  const code=$('remoteNewCode').value.trim();
+  if(!code||code.length<3){$('adminError').textContent='❌ Code must be at least 3 characters';return;}
+  if(await updateRemoteCode(code)){
+    accessCode=code;
+    $('otpDisplay').textContent=accessCode;
+    $('remoteNewCode').value='';
+    $('remoteStatus').textContent='✅ Code updated to: '+accessCode;
+    showLockSuccess('✅ Remote code updated!');
+    setTimeout(()=>showLockSuccess(''),3000);
+  }else{
+    $('adminError').textContent='❌ Failed to update remote';
+  }
+});
+$('remoteRevokeBtn').addEventListener('click',revokeAccess);
+$('remoteDisableBtn').addEventListener('click',disableRemote);
+
+// Init: load local override
+const savedLocal=localStorage.getItem('local_code');
+if(savedLocal)accessCode=savedLocal;
+// Check if already verified
+if(sessionStorage.getItem('lock_verified')==='true'){$('lockScreen').classList.add('hidden');}
+
+// Dark mode toggle
+function toggleDarkMode(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')==='dark';
+  if(isDark){html.removeAttribute('data-theme');localStorage.setItem('theme','light');$('darkIcon').textContent='🌙';$('darkLabel').textContent='Dark';}
+  else{html.setAttribute('data-theme','dark');localStorage.setItem('theme','dark');$('darkIcon').textContent='☀️';$('darkLabel').textContent='Light';}
+}
+$('darkToggle').addEventListener('click',toggleDarkMode);
+// restore saved theme
+if(localStorage.getItem('theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');$('darkIcon').textContent='☀️';$('darkLabel').textContent='Light';}
+
+// init
+initSelects();
+buildMonths();
+$('selMonthName').textContent=MONTHS[selectedMonth];
+buildFest();
+buildCal();
+syncDateToDays();
+loadFestivals();
+calc();
+</script>
+</body>
+</html>
